@@ -1,0 +1,124 @@
+HOW THE REST API CODE WORKS
+==========================
+
+Overview
+--------
+This project is a Java 17 / Spring Boot REST API for managing cities, airports,
+passengers, and aircraft. The API starts in SprintApiApplication, which boots
+Spring and discovers the application components. Requests are handled by
+DirectoryController, processed by DirectoryService, and stored through Spring
+Data JPA repositories in an H2 relational database.
+
+Request flow
+------------
+1. A client sends an HTTP request to an /api/... URL.
+2. Spring matches the URL and HTTP method to a method in DirectoryController.
+   The controller reads path variables, query parameters, and JSON request
+   bodies. @Valid triggers validation of request DTOs.
+3. The controller delegates the operation to DirectoryService. The service
+   loads or changes entities, resolves related records by ID, and uses
+   repositories to persist or retrieve data. Service operations are
+   transactional; read-only queries are marked readOnly.
+4. The service maps database entities to response DTOs. Spring serializes the
+   returned DTO to JSON and sends the HTTP response.
+
+Main code areas
+---------------
+src/main/java/com/example/sprintapi/SprintApiApplication.java
+  Spring Boot application entry point.
+
+src/main/java/com/example/sprintapi/api/DirectoryController.java
+  Defines the REST routes and HTTP status codes. It keeps HTTP handling
+  separate from database and relationship logic.
+
+src/main/java/com/example/sprintapi/api/ApiDtos.java
+  Defines request and response records. Request records specify validation
+  rules, and response records control which fields are exposed to clients.
+  Related records are represented by IDs rather than nested entity objects.
+
+src/main/java/com/example/sprintapi/service/DirectoryService.java
+  Implements CRUD operations, pagination, entity lookups, relationship
+  updates, and entity-to-response mapping. A shared require helper looks up
+  an entity by ID and raises a 404 response if it does not exist.
+
+src/main/java/com/example/sprintapi/model/
+  Contains the JPA entities and their database relationships.
+
+src/main/java/com/example/sprintapi/repository/
+  Contains Spring Data JpaRepository interfaces. Spring generates common
+  operations such as findAll, findById, save, and delete.
+
+Routes
+------
+All routes start with /api. For each resource, the collection route supports
+GET and POST; the item route supports GET, PUT, and DELETE.
+
+  Cities:     /api/cities and /api/cities/{      GET http://localhost:8080/api/cities?page=0&size=5&sort=population,descid}
+  Airports:   /api/airports and /api/airports/{id}
+  Passengers: /api/passengers and /api/passengers/{id}
+  Aircraft:   /api/aircraft and /api/aircraft/{id}
+
+City collection GET is paginated and sorted. Its defaults are page 0, size 10,
+and name ascending. For example:
+
+  GET /api/cities?page=0&size=5&sort=population,desc
+
+The city response wraps its content with page number, size, total element and
+page counts, and first/last flags. The airport, passenger, and aircraft
+collection GET routes currently return lists without pagination.
+
+POST requests return 201 Created. Successful DELETE requests return
+204 No Content. GET and PUT return the corresponding resource as JSON.
+
+Request validation and errors
+-----------------------------
+@Valid applies the constraints declared in ApiDtos. Names and other required
+text fields use @NotBlank; city IDs and relationship-ID lists use @NotNull;
+population and aircraft passenger count have a minimum of zero. Invalid
+request fields are converted by ApiExceptionHandler into a 400 Bad Request
+problem response.
+
+If a referenced city, airport, passenger, or aircraft cannot be found, the
+service's require helper raises a 404 Not Found response. Database integrity
+errors, such as a duplicate unique airport code or a delete that conflicts
+with related records, are converted by ApiExceptionHandler into a 409 Conflict
+problem response.
+
+Data model and relationships
+----------------------------
+City has many airports and many passengers. Each airport and passenger belongs
+to one city. Aircraft and passengers have a many-to-many relationship, as do
+aircraft and airports.
+
+Create and update requests refer to related records with IDs. For example, an
+airport request contains cityId and aircraftIds. The service looks up each
+referenced record before linking it. When a relationship changes, it updates
+both sides of the in-memory relationship so the JPA mappings remain
+consistent. PUT requests replace the supplied relationship-ID sets; an empty
+array clears those links.
+
+The entities are not returned directly. Response DTOs include IDs for their
+relationships, while @JsonIgnore on entity relationships prevents recursive
+entity serialization. This keeps the public JSON shape explicit and avoids
+cyclic object graphs.
+
+Database configuration
+----------------------
+src/main/resources/application.properties configures a file-backed H2
+database at ./data/sprint-api. Spring Data JPA and Hibernate map the entity
+classes to relational tables; ddl-auto=update allows Hibernate to update the
+schema from those mappings. The H2 web console is enabled at /h2-console.
+Tests configure their own in-memory H2 database.
+
+Running and testing
+-------------------
+From the project root, start the API with:
+
+  mvn spring-boot:run
+
+By default, the server listens at http://localhost:8080. Run the tests with:
+
+  mvn test
+
+DirectoryApiIntegrationTest exercises resource creation, linked records,
+city pagination and sorting, updates, reads, and deletes through HTTP requests.

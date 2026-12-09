@@ -7,6 +7,10 @@
         {
             "name": "CLI",
             "path": "logan_sam_sdat_midterm_cli"
+        },
+        {
+            "name": "Web Frontend",
+            "path": "frontend"
         }
     ],
     "settings": {

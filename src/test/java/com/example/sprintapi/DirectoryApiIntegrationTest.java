@@ -22,6 +22,15 @@ class DirectoryApiIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
+    void allowsRequestsFromTheLocalWebFrontend() throws Exception {
+        mockMvc.perform(options("/api/cities")
+                        .header("Origin", "http://localhost:5173")
+                        .header("Access-Control-Request-Method", "GET"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:5173"));
+    }
+
+    @Test
     void createsRelationsPaginatesSortsAndSupportsCrud() throws Exception {
         String city = mockMvc.perform(post("/api/cities")
                         .contentType(MediaType.APPLICATION_JSON)

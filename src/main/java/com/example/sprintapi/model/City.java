@@ -23,11 +23,11 @@ public class City {
 
     @JsonIgnore
     @OneToMany(mappedBy = "city")
-    private Set<Airport> airports = new HashSet<>();
+    private final Set<Airport> airports = new HashSet<>();
 
     @JsonIgnore
     @OneToMany(mappedBy = "city")
-    private Set<Passenger> passengers = new HashSet<>();
+    private final Set<Passenger> passengers = new HashSet<>();
 
     protected City() {
     }
