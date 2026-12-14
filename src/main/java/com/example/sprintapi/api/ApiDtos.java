@@ -4,6 +4,8 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
+import com.example.sprintapi.model.FlightDirection;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -83,5 +85,45 @@ public final class ApiDtos {
             int numberOfPassengers,
             Set<Long> passengerIds,
             Set<Long> airportIds
+    ) { }
+
+    public record AirlineRequest(
+            @NotBlank String name,
+            @NotBlank String code
+    ) { }
+
+    public record AirlineResponse(Long id, String name, String code) { }
+
+    public record GateRequest(
+            @NotBlank String gateNumber,
+            @NotBlank String terminal,
+            @NotNull Long airportId
+    ) { }
+
+    public record GateResponse(Long id, String gateNumber, String terminal, Long airportId) { }
+
+    public record FlightRequest(
+            @NotBlank String flightNumber,
+            @NotNull FlightDirection direction,
+            @NotNull LocalDateTime scheduledTime,
+            @NotBlank String status,
+            @NotNull Long airportId,
+            @NotNull Long airlineId,
+            @NotNull Long gateId
+    ) { }
+
+    public record FlightResponse(
+            Long id,
+            String flightNumber,
+            FlightDirection direction,
+            LocalDateTime scheduledTime,
+            String status,
+            Long airportId,
+            Long airlineId,
+            String airlineName,
+            String airlineCode,
+            Long gateId,
+            String gateNumber,
+            String terminal
     ) { }
 }

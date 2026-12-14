@@ -1,6 +1,6 @@
 # Part 1 — REST API (Server)
 
-Standalone Spring Boot REST API for managing cities, passengers, airports, and aircraft. It uses Spring Data JPA and a local MySQL database by default.
+Standalone Spring Boot REST API for managing cities, passengers, airports, aircraft, airlines, gates, and scheduled flights. It uses Spring Data JPA and a local MySQL database by default.
 
 ## CLI repository
 
@@ -22,7 +22,7 @@ Commit CLI changes in the CLI repository first. Then commit the updated submodul
 
 ## Web frontend
 
-The independent, dependency-free web frontend is in the `frontend/` Git repository. It provides create, read, update, and delete screens for all four API entities. Start the API, then follow [frontend/README.md](./frontend/README.md) to serve the UI locally. The API permits frontend requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
+The independent, dependency-free web frontend is in the `frontend/` Git repository. It provides an airport-selectable arrivals/departures board and create, read, update, and delete screens for the API entities. Start the API, then follow [frontend/README.md](./frontend/README.md) to serve the UI locally. The API permits frontend requests from `http://localhost:5173` and `http://127.0.0.1:5173`.
 
 ## Requirements and running locally
 
@@ -54,6 +54,14 @@ mvn spring-boot:run
 
 Changing the password variables does not change credentials in an already-initialized database volume; rotate the MySQL user's password in MySQL as well if you need to change it.
 
+For local development without Docker or MySQL, run the API with the `local` profile. It uses a separate file-backed H2 database at `data/flight-operations-local` and requires no database password:
+
+```powershell
+mvn spring-boot:run -Dspring-boot.run.profiles=local
+```
+
+The default profile continues to use MySQL.
+
 The API listens on `http://localhost:8080`. Run the integration tests with:
 
 ```powershell
@@ -67,8 +75,10 @@ The included [Postman collection](./postman/Part-1-REST-API.postman_collection.j
 - A city has many airports; every airport belongs to one city.
 - A passenger lives in one city and can be linked to many aircraft.
 - An aircraft can be linked to many passengers and many airports.
+- A gate belongs to one airport; gate numbers are unique within that airport.
+- A flight belongs to one airport, one airline, and one gate at that airport, and is either an arrival or departure.
 
-Create/update requests use related record IDs. For example, an airport needs a `cityId`; `aircraftIds` may be an empty array. Full `PUT` requests replace the entity's linked IDs with the supplied arrays.
+Create/update requests use related record IDs. For example, an airport needs a `cityId`; `aircraftIds` may be an empty array. Flight `scheduledTime` values use ISO local date-time format (for example, `2026-12-14T09:30:00`). Full `PUT` requests replace the entity's linked IDs with the supplied arrays.
 
 ## Endpoints
 
@@ -80,6 +90,11 @@ Each collection supports `GET` and `POST`; each item supports `GET`, `PUT`, and 
 | Airports | `/api/airports` | `/api/airports/{id}` |
 | Passengers | `/api/passengers` | `/api/passengers/{id}` |
 | Aircraft | `/api/aircraft` | `/api/aircraft/{id}` |
+| Airlines | `/api/airlines` | `/api/airlines/{id}` |
+| Gates | `/api/gates` | `/api/gates/{id}` |
+| Flights | `/api/flights` | `/api/flights/{id}` |
+
+`GET /api/airports/{airportId}/flights` returns that airport's flights ordered by scheduled time. Each response includes the airport, airline name/code, gate number/terminal, direction, scheduled time, and status.
 
 `POST` returns `201 Created`, successful `DELETE` returns `204 No Content`, missing records return `404`, invalid requests return `400`, and deletes/updates that violate a database relationship or unique constraint return `409 Conflict`.
 
@@ -103,6 +118,21 @@ Each collection supports `GET` and `POST`; each item supports `GET`, `PUT`, and 
 ```json
 // POST /api/aircraft
 {"type":"737","airlineName":"Example Air","numberOfPassengers":180,"passengerIds":[1],"airportIds":[1]}
+```
+
+```json
+// POST /api/airlines
+{"name":"Example Air","code":"EX"}
+```
+
+```json
+// POST /api/gates
+{"gateNumber":"A12","terminal":"A","airportId":1}
+```
+
+```json
+// POST /api/flights
+{"flightNumber":"EX204","direction":"DEPARTURE","scheduledTime":"2026-12-14T09:30:00","status":"On time","airportId":1,"airlineId":1,"gateId":1}
 ```
 
 ## Pagination and sorting (JPA `Pageable`)
